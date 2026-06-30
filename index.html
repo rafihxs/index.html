@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Jardim Secreto</title>
+
+<style>
+*{margin:0;padding:0;box-sizing:border-box;font-family:Arial,sans-serif}
+body{
+  min-height:100vh;background:linear-gradient(135deg,#020204,#090911,#11101b);
+  color:white;display:flex;justify-content:center;align-items:center;padding:20px
+}
+.app{
+  width:100%;max-width:620px;background:rgba(255,255,255,.06);
+  border:1px solid rgba(255,255,255,.12);border-radius:28px;padding:28px;
+  box-shadow:0 0 45px rgba(145,90,255,.25);text-align:center
+}
+h1{
+  font-size:2.1rem;margin-bottom:10px;
+  background:linear-gradient(90deg,#fff,#c7a6ff,#ffb7dc);
+  -webkit-background-clip:text;color:transparent
+}
+p{color:#ddd3f2;line-height:1.6}
+button{
+  margin-top:18px;padding:14px 22px;border:0;border-radius:18px;
+  background:linear-gradient(135deg,#7b4dff,#d179ff);color:white;
+  font-weight:bold;cursor:pointer;transition:.3s
+}
+button:hover{transform:scale(1.04)}
+.hidden{display:none}
+.garden{
+  display:flex;justify-content:center;gap:12px;margin:24px 0;font-size:2rem
+}
+.flower{filter:grayscale(1);opacity:.35;transition:.5s}
+.flower.active{filter:none;opacity:1;transform:translateY(-8px) scale(1.15)}
+.card{
+  background:rgba(255,255,255,.07);border-radius:22px;padding:22px;margin-top:18px
+}
+.hint{color:#ccbaff;margin-bottom:14px}
+input{
+  width:100%;padding:15px;border-radius:16px;border:1px solid rgba(255,255,255,.12);
+  background:rgba(0,0,0,.35);color:white;text-align:center;font-size:1rem;outline:none
+}
+.msg{min-height:55px;margin-top:14px;color:#f3edff}
+.secret{
+  display:none;margin-top:14px;padding:17px;border-radius:18px;
+  background:rgba(150,100,255,.16);border:1px solid rgba(255,255,255,.12);
+  animation:pop .6s ease
+}
+@keyframes pop{from{opacity:0;transform:scale(.95)}to{opacity:1;transform:scale(1)}}
+.bar{height:12px;background:rgba(255,255,255,.1);border-radius:99px;overflow:hidden;margin-top:18px}
+.fill{height:100%;width:0%;background:linear-gradient(90deg,#7b4dff,#ff9bd5);transition:.5s}
+.lock{font-size:2.4rem;margin:14px}
+.final h2{margin-bottom:12px}
+.final p{margin:12px 0}
+.small{font-size:.8rem;color:#968cad;margin-top:18px}
+</style>
+</head>
+
+<body>
+<div class="app">
+
+  <div id="start">
+    <h1>Jardim Secreto</h1>
+    <p>
+      Um jogo curto de palavras acolhedoras.  
+      Cada acerto faz uma flor nascer e abre um pedaço do cofre do coração.
+    </p>
+    <button onclick="startGame()">Entrar no jardim</button>
+    <div class="small">feito para acalmar, acolher e emocionar 🤍</div>
+  </div>
+
+  <div id="game" class="hidden">
+    <h1>Palavra Secreta</h1>
+    <p class="hint" id="hint"></p>
+
+    <div class="garden" id="garden"></div>
+
+    <div class="lock" id="lock">🔒</div>
+
+    <div class="card">
+      <input id="answer" placeholder="Digite a palavra..." autocomplete="off">
+      <button onclick="check()">Desbloquear</button>
+
+      <div class="msg" id="msg"></div>
+      <div class="secret" id="secret"></div>
+
+      <div class="bar"><div class="fill" id="fill"></div></div>
+      <div class="small" id="progress"></div>
+    </div>
+  </div>
+
+  <div id="final" class="hidden final">
+    <h1>O jardim floresceu</h1>
+    <div style="font-size:3rem;margin:18px">🌷💜🌙</div>
+
+    <p>
+      Você chegou até o final.  
+      Não foi só sobre acertar palavras, foi sobre lembrar que até nos dias pesados
+      ainda existe cuidado.
+    </p>
+
+    <p>
+      O cansaço não tira seu valor.  
+      A ansiedade não define quem você é.  
+      A exaustão não te faz fraca.
+    </p>
+
+    <p>
+      Rafihx te ama muito &lt;3  
+      E quer que você lembre disso:
+    </p>
+
+    <p><strong>você tá segura agora.</strong></p>
+
+    <button onclick="location.reload()">Jogar de novo</button>
+  </div>
+
+</div>
+
+<script>
+const phases = [
+  {
+    word:"cansaço",
+    hint:"Fase 1: quando o corpo pede descanso.",
+    msg:"Seu cansaço não é fraqueza. É só seu coração pedindo cuidado."
+  },
+  {
+    word:"ansiedade",
+    hint:"Fase 2: quando a mente corre rápido demais.",
+    msg:"Respira. Nem tudo precisa ser resolvido hoje. Você pode ir devagar."
+  },
+  {
+    word:"exaustão",
+    hint:"Fase 3: quando até sorrir parece difícil.",
+    msg:"Você merece pausa, silêncio, carinho e um lugar onde não precise fingir."
+  },
+  {
+    word:"rafihx",
+    hint:"Fase 4: uma palavra especial de quem fez isso.",
+    msg:"Rafihx te ama muito <3 Mesmo de longe, o carinho dele quer te alcançar."
+  },
+  {
+    word:"você tá segura agora",
+    hint:"Fase final: a frase que o coração precisava ouvir.",
+    msg:"Pode soltar o peso. Você tá segura agora."
+  }
+];
+
+let current = 0;
+
+const start = document.getElementById("start");
+const game = document.getElementById("game");
+const final = document.getElementById("final");
+const hint = document.getElementById("hint");
+const answer = document.getElementById("answer");
+const msg = document.getElementById("msg");
+const secret = document.getElementById("secret");
+const fill = document.getElementById("fill");
+const progress = document.getElementById("progress");
+const garden = document.getElementById("garden");
+const lock = document.getElementById("lock");
+
+function normalize(t){
+  return t.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").trim();
+}
+
+function startGame(){
+  start.classList.add("hidden");
+  game.classList.remove("hidden");
+  load();
+}
+
+function load(){
+  hint.textContent = phases[current].hint;
+  answer.value = "";
+  msg.textContent = "";
+  secret.style.display = "none";
+  lock.textContent = "🔒";
+  fill.style.width = (current / phases.length * 100) + "%";
+  progress.textContent = `Esperança: ${current}/${phases.length}`;
+  garden.innerHTML = "";
+
+  phases.forEach((_,i)=>{
+    const f = document.createElement("span");
+    f.className = "flower" + (i < current ? " active" : "");
+    f.textContent = "🌷";
+    garden.appendChild(f);
+  });
+
+  answer.focus();
+}
+
+function check(){
+  if(normalize(answer.value) === normalize(phases[current].word)){
+    lock.textContent = "🔓";
+    msg.textContent = "Você desbloqueou uma mensagem:";
+    secret.style.display = "block";
+    secret.textContent = phases[current].msg;
+
+    setTimeout(()=>{
+      current++;
+      if(current === phases.length){
+        game.classList.add("hidden");
+        final.classList.remove("hidden");
+      } else {
+        load();
+      }
+    },3200);
+  } else {
+    msg.textContent = "Ainda não. Respira, lê a dica e tenta de novo.";
+  }
+}
+
+answer.addEventListener("keydown", e=>{
+  if(e.key==="Enter") check();
+});
+</script>
+
+</body>
+</html>
